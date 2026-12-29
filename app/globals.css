@@ -1,0 +1,412 @@
+@import "tailwindcss";
+
+/*
+ * Theme tokens — matched to app.neverland.money's measured styles (see docs/STYLE_GUIDE.md).
+ * Change the look here; components only use these tokens.
+ */
+@theme {
+  --font-sans: var(--font-quicksand), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cinzel), serif;
+
+  --color-night-deep: #12002c;
+  --color-surface: #2a0b51;
+  --color-surface-top: #370f64;
+
+  --color-ink: #ffffff;
+  --color-ink-secondary: #d4cedc;
+  --color-ink-muted: #a194b3;
+  --color-label: rgb(178 189 224 / 0.9);
+
+  --color-brand-from: #c757d8;
+  --color-brand-to: #9a00b2;
+  --color-brand-hover-from: #cf6edd;
+  --color-brand-hover-to: #b500d1;
+  --color-brand-active-from: #9125a1;
+  --color-violet: #9a5cff;
+  --color-violet-strong: #b16eff;
+  --color-lavender: #e5cdfe;
+
+  --color-low: #34d399;
+  --color-medium: #f4b256;
+  --color-high: #fb7185;
+  --color-reward: #bae6fd;
+
+  --radius-card: 28px;
+  --radius-panel: 16px;
+
+  --shadow-panel: 0 26px 56px -42px rgba(3, 7, 18, 0.78), 0 0 84px -60px rgba(177, 110, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-cta: 0 16px 40px rgba(118, 17, 140, 0.28);
+
+  --tracking-label: 0.18em;
+  --tracking-title: 0.06em;
+
+  --animate-shimmer: shimmer 2s linear infinite;
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+}
+
+/* Nothing on the page may push it sideways on a phone. `clip` doesn't create a scroll container,
+   so sticky elements keep working; `hidden` is the fallback for browsers without it. */
+html,
+body {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100dvh;
+  font-weight: 600;
+  color: var(--color-ink);
+  background-color: var(--color-night-deep);
+}
+
+/*
+ * The page backdrop lives on a layer pinned to the viewport. iOS Safari ignores
+ * `background-attachment: fixed`, which stretched the glows over the whole (very tall)
+ * page and washed out the background on phones.
+ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 12% 0%, rgba(126, 99, 255, 0.2) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 35% at 80% 4%, rgba(180, 82, 255, 0.24) 0%, transparent 70%),
+    linear-gradient(116deg, #2e0958, #10002c 50%, #200041);
+}
+
+@layer components {
+  .panel {
+    background-image: linear-gradient(180deg, var(--color-surface-top), var(--color-surface));
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
+    backdrop-filter: blur(26px) saturate(132%);
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 3rem;
+    padding: 0 1.75rem;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.03em;
+    color: white;
+    background-image: linear-gradient(to bottom, var(--color-brand-from), var(--color-brand-to));
+    box-shadow: var(--shadow-cta);
+    transition: background-image 150ms, transform 150ms;
+    cursor: pointer;
+  }
+  .btn-primary:hover {
+    background-image: linear-gradient(to bottom, var(--color-brand-hover-from), var(--color-brand-hover-to));
+  }
+  .btn-primary:active {
+    background-image: linear-gradient(to bottom, var(--color-brand-active-from), var(--color-brand-to));
+    transform: scale(0.98);
+  }
+  .btn-primary:disabled {
+    background-image: none;
+    background-color: rgba(226, 168, 235, 0.1);
+    color: var(--color-ink-muted);
+    box-shadow: none;
+    cursor: default;
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+    transition: background-color 150ms, border-color 150ms;
+    cursor: pointer;
+  }
+  .btn-ghost:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+  }
+  .btn-ghost:active {
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+  .btn-ghost:disabled {
+    color: var(--color-ink-muted);
+    cursor: default;
+  }
+
+  .label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    color: var(--color-label);
+  }
+
+  .skeleton {
+    background-image: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(255, 255, 255, 0.1) 50%,
+      rgba(255, 255, 255, 0.04) 100%
+    );
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+    border-radius: 8px;
+  }
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-violet-strong);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* ---------- Hero ---------- */
+
+.text-gradient {
+  background-image: linear-gradient(180deg, #ffffff 35%, var(--color-lavender));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes heartbeat {
+  0%, 60%, 100% { transform: translateY(-1px) scale(1); }
+  20% { transform: translateY(-1px) scale(1.22); }
+  40% { transform: translateY(-1px) scale(0.95); }
+}
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.45; transform: scale(0.94); }
+  50% { opacity: 0.85; transform: scale(1.06); }
+}
+
+/* ---------- Falling dust ---------- */
+
+/* Tiny round grains that drift down behind the page like dust settling in a jar. Drawn still by
+   default, spread down the page; they only move for people who haven't asked for less motion. */
+.grain {
+  position: absolute;
+  top: calc(var(--rest, 50) * 1%);
+  width: var(--s, 4px);
+  height: var(--s, 4px);
+  border-radius: 9999px;
+  background: var(--c, #e5cdfe);
+  box-shadow: 0 0 calc(var(--s, 4px) * 2) var(--c, #e5cdfe);
+  opacity: 0.5;
+}
+@keyframes grain-fall {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  12% { opacity: 0.55; }
+  50% { transform: translate3d(var(--sway, 20px), 55vh, 0); }
+  85% { opacity: 0.45; }
+  100% { transform: translate3d(0, 112vh, 0); opacity: 0; }
+}
+@keyframes pop {
+  from { transform: scale(0.85); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+
+/* Motion only for people who haven't asked for less of it; otherwise the scene is drawn still. */
+@media (prefers-reduced-motion: no-preference) {
+  .grain { top: -20px; opacity: 0; animation: grain-fall var(--dur, 22s) linear var(--delay, 0s) infinite; }
+  .pop { animation: pop 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .rise { animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+  .glow-pulse { animation: pulse-glow 4s ease-in-out infinite; }
+  .heartbeat { animation: heartbeat 1.8s ease-in-out infinite; }
+}
+
+/* ---------- Controls ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--color-ink-secondary);
+  transition: background-color 150ms, border-color 150ms, color 150ms;
+  cursor: pointer;
+}
+.chip:hover { background-color: rgba(255, 255, 255, 0.05); }
+.chip[aria-pressed="true"],
+.chip[aria-selected="true"] {
+  color: white;
+  border-color: rgba(229, 205, 254, 0.55);
+  background-color: rgba(154, 92, 255, 0.26);
+}
+
+.well {
+  border-radius: var(--radius-panel);
+  background-color: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+/* A thin track, filled up to the thumb (--fill), and the family's round violet thumb. */
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 32px;
+  background: transparent;
+  cursor: pointer;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--color-violet-strong) var(--fill, 0%), rgba(255, 255, 255, 0.14) var(--fill, 0%));
+}
+.slider::-moz-range-track { height: 6px; border-radius: 9999px; background: rgba(255, 255, 255, 0.14); }
+.slider::-moz-range-progress { height: 6px; border-radius: 9999px; background: var(--color-violet-strong); }
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -9px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, var(--color-brand-from), var(--color-brand-to));
+  box-shadow: 0 0 0 3px rgba(229, 205, 254, 0.35), 0 4px 12px rgba(118, 17, 140, 0.4);
+}
+.slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, var(--color-brand-from), var(--color-brand-to));
+  box-shadow: 0 0 0 3px rgba(229, 205, 254, 0.35);
+}
+.slider:focus-visible { outline: none; }
+.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px #fff; }
+.slider:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px #fff; }
+
+/* ---------- The jar ---------- */
+
+.jar-grain { transform-box: fill-box; transform-origin: center; }
+.jar-grain[data-gone="true"] { transform: translateY(-120px) scale(0.3); opacity: 0; fill: #ff9d5c; }
+.jar-lid { transform-box: fill-box; transform-origin: 100% 100%; }
+.jar-lid[data-open="true"] { transform: translate(16px, -12px) rotate(24deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .jar-grain { transition: transform 0.7s cubic-bezier(0.3, 0.1, 0.4, 1), opacity 0.6s ease-in, fill 0.2s; }
+  .jar-lid { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); }
+}
+
+/* ---------- Infinite Lock ---------- */
+
+/* Neverland's own "diamond" look, from its master stylesheet and app. It's only ever for Infinite Locks. */
+.diamond-bar {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #f5f9ff 0%, #d7e7ff 9%, #c7deff 18%, #d7e7ff 27%, #f5f9ff 36%, #d7e7ff 45%, #c7deff 54%, #d7e7ff 63%, #f5f9ff 72%, #d7e7ff 81%, #c7deff 100%);
+  box-shadow: 0 0 12px 3px rgba(199, 222, 255, 0.6);
+}
+.diamond-beam { display: none; }
+.diamond-text { text-shadow: 0 0 12px rgba(199, 222, 255, 0.9), 0 0 24px rgba(199, 222, 255, 0.6), 0 0 48px rgba(199, 222, 255, 0.4); }
+.panel-infinite {
+  background-image: linear-gradient(160deg, rgba(148, 207, 255, 0.12) 0%, rgba(74, 98, 182, 0.24) 28%, rgba(17, 21, 62, 0.96) 100%);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.36), 0 0 30px rgba(120, 190, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.chip-infinite[aria-pressed="true"] {
+  color: #f5f9ff;
+  border-color: rgba(245, 249, 255, 0.45);
+  background: linear-gradient(to right, rgba(245, 249, 255, 0.22), rgba(120, 180, 255, 0.3));
+}
+
+/* ---------- USDC on the move ---------- */
+
+/* Drawn still by default: coins beside the jar, and spread along each stream. */
+.pay-coin { position: absolute; left: calc(50% - 17px); top: calc(-40px + var(--i) * 26px); transform: translateX(var(--x)) scale(var(--size)); }
+.stream-coin { offset-rotate: 0deg; offset-distance: var(--at); }
+@keyframes run-out { from { width: 100%; } to { width: 0%; } }
+@keyframes pay { 0% { opacity: 0; transform: translate(0, 60px) scale(0.3); } 25% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -26px) scale(var(--size)); } }
+@keyframes stream { 0% { offset-distance: 0%; opacity: 0; } 12%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+@keyframes beam-travel { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .pay-coin { top: 0; z-index: 1; opacity: 0; animation: pay 2.6s ease-out calc(var(--i) * 2s) var(--times); }
+  .pay-coin[style*="infinite"] { animation-duration: 8s; animation-name: pay-on; }
+  .stream-coin { animation: stream 6s linear var(--delay) infinite; }
+  .diamond-beam {
+    display: block;
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 200%;
+    filter: blur(1px);
+    background: linear-gradient(90deg, transparent 25%, rgba(255, 255, 255, 0.95) 50%, transparent 75%);
+    animation: beam-travel 5s linear infinite;
+  }
+}
+/* The same journey as `pay`, then a wait, so one coin rises every two seconds for good. */
+@keyframes pay-on { 0% { opacity: 0; transform: translate(0, 60px) scale(0.3); } 8% { opacity: 1; } 23% { opacity: 1; } 32%, 100% { opacity: 0; transform: translate(var(--x), -26px) scale(var(--size)); } }
+
+/* ---------- The magic jar on the home page ---------- */
+
+.magic-cork { transition: transform 0.9s cubic-bezier(0.3, 1.5, 0.5, 1); }
+/* The glass is lit by the DUST inside, so it dims as the jar empties. */
+.dust-jar [data-light] { opacity: var(--glow); transition: opacity 1.5s; }
+.dust-jar .magic-cork { transition-duration: 0.6s; }
+.dust-jar[data-open] .magic-cork { transform: translate(92%, 14%) rotate(32deg); }
+.magic-jar[data-open] .magic-cork { transform: translate(125%, 10%) rotate(32deg); }
+@keyframes luna-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-14px) rotate(1.5deg); } }
+@keyframes luna-says { from { opacity: 0; transform: scale(0.92); } }
+@keyframes cork-rattle { 0%, 82%, 100% { transform: none; } 85%, 91% { transform: translateY(-5%) rotate(-5deg); } 88%, 94% { transform: translateY(-3%) rotate(5deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .luna-float { animation: luna-float 7s ease-in-out infinite; }
+  .luna-says { animation: luna-says 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+  .magic-jar:not([data-open]) .magic-cork { animation: cork-rattle 2.6s ease-in-out infinite; }
+}
+/* These sit on the painted ground, so they need a darker base than other chips. */
+.jar-chip:not([aria-pressed="true"]) { background-color: rgba(30, 8, 72, 0.82); }
+
+/* ---------- The chest ---------- */
+.ch-lit { opacity: var(--lit, 1); }
+.ch-heap { opacity: calc((var(--lit, 1) - 0.14) * 1.16); }
+.chest-stage { height: 21rem; }
+.chest-big { width: 19rem; bottom: 0.5rem; left: var(--x, 50%); transform: translateX(-50%); }
+.chest-jar { width: 9.75rem; bottom: 0.6rem; left: 78%; transform: translateX(-50%); }
+.chest-loose { width: 11.5rem; height: 11.5rem; bottom: 2.6rem; left: 78%; transform: translateX(-50%); font-size: 15px; text-align: center; }
+/* The outline shows how much DUST there was, so the missing half is plain to see. */
+.chest-loose::before { content: ""; position: absolute; inset: 2%; border-radius: 50%; border: 1.5px dashed rgba(229,205,254,0.42); opacity: var(--burnt, 0); }
+.chest-loose .burnt { position: absolute; inset: 24% 0 auto; color: #ffb37a; opacity: var(--burnt, 0); }
+.chest-loose .yours { position: absolute; inset: calc(100% + 0.2rem) 0 auto; opacity: var(--burnt, 0); }
+.chest-jar .cold { display: none; }
+.chest-jar[data-cold] .cold { display: block; }
+/* Hidden, not removed: both glasses share the colours defined in the first one. */
+.chest-jar[data-cold] .warm { position: absolute; inset: 0; visibility: hidden; }
+@media (max-width: 639px) {
+  .chest-stage { height: 15.5rem; }
+  .chest-big { width: 11.25rem; }
+  .chest-jar { width: 6.4rem; }
+  .chest-loose { width: 7.75rem; height: 7.75rem; bottom: 2rem; left: 81%; font-size: 13px; }
+}
