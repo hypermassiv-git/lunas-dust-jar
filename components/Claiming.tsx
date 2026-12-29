@@ -20,8 +20,8 @@ const ROUTES = [
     name: "A time lock",
     idea: "Earn while you wait",
     title: "It earns USDC every week, then comes back",
-    body: `Pick any length from ${LOCK.minDays} days to 1 year. You get veDUST straight away, and your DUST back when the lock ends.`,
-    keep: `Lock for a year and you keep all of it. The shorter the lock, the less you keep, down to ${pct(1 - CLAIM.timedMaxPenalty)} at ${LOCK.minDays} days.`,
+    body: `Lock it for ${LOCK.minDays} days to 1 year. You get veDUST straight away, and your DUST back at the end.`,
+    keep: `Lock for a full year and you keep all of it. At ${LOCK.minDays} days, you keep ${pct(1 - CLAIM.timedMaxPenalty)}.`,
   },
   {
     id: "infinite",
@@ -41,7 +41,7 @@ export function Claiming() {
   return (
     <Page href="/claim" title="Claiming your DUST" says="I keep the DUST you earn in this chest until you ask for it. Claiming just means choosing where it goes next.">
       <Panel title="Where would you like it to go?" intro="Tap a choice and follow the DUST.">
-        <div className="flex flex-col gap-6 sm:gap-8">
+        <div className="flex flex-col gap-5">
           {/* On phones the chest sits above the choices, so it stays in view when you tap one. */}
           <div role="group" aria-label="Where to claim to" className="order-2 grid gap-2 sm:grid-cols-3 sm:gap-3">
             {ROUTES.map((x) => (
@@ -51,16 +51,18 @@ export function Claiming() {
               </button>
             ))}
           </div>
-          <div className="order-1 sm:order-3"><ChestScene goal={goal} /></div>
-        </div>
-        <div aria-live="polite" className="mt-5 text-center">
-          <div key={goal} className="pop mx-auto min-h-[16.5rem] max-w-xl sm:min-h-40">
-            <p className="text-balance text-2xl leading-snug">{r.title}</p>
-            <p className="mt-2 text-balance leading-relaxed text-ink-secondary">{r.body}</p>
-            {r.keep && <p className="mt-3 text-balance text-[15px] leading-relaxed text-ink-secondary" data-testid="keep">{r.keep}</p>}
+          <div className="contents lg:order-3 lg:grid lg:grid-cols-[1.5fr_1fr] lg:items-center lg:gap-8">
+            <div className="order-1 sm:order-3"><ChestScene goal={goal} /></div>
+            <div aria-live="polite" className="order-4 text-center lg:text-left">
+              <div key={goal} className={`pop mx-auto max-w-xl ${goal === "none" ? "" : "min-h-52 sm:min-h-36 lg:min-h-0"}`}>
+                <p className="text-balance text-xl leading-snug sm:text-2xl">{r.title}</p>
+                <p className="mt-2 text-balance leading-relaxed text-ink-secondary">{r.body}</p>
+                {r.keep && <p className="mt-3 text-balance text-[15px] leading-relaxed text-ink-secondary" data-testid="keep">{r.keep}</p>}
+              </div>
+              {goal !== "none" && <button type="button" className="btn-ghost mt-4 h-11" onClick={() => setGoal("none")}>↻ Back in the chest</button>}
+            </div>
           </div>
         </div>
-        <div className="mt-2 flex justify-center"><button type="button" className="btn-ghost h-11" disabled={goal === "none"} onClick={() => setGoal("none")}>↻ Back in the chest</button></div>
       </Panel>
 
       <div className="grid gap-4 sm:grid-cols-3">

@@ -54,7 +54,7 @@ export function ChestScene({ goal, small = false }: { goal: Goal; small?: boolea
       if (!small) split += ((open || w !== "none" ? 1 : 0) - split) * (still ? 1 : 1 - Math.pow(0.02, dt));
       const lock = at === "timed" || at === "infinite", there = smooth(0.4, 1, split) * (open ? 1 : 0);
       for (const c of [chest.current, front.current]) {
-        c.style.setProperty("--x", `${50 - split * 22}%`);
+        c.style.setProperty("--split", split.toFixed(4)); // it also shrinks a little, to leave room for the jar
         c.style.setProperty("--lit", String((1 - gone * 0.86) * (0.35 + lit * 0.65)));
       }
       if (jar.current && star.current) {

@@ -392,9 +392,9 @@ body::before {
 /* ---------- The chest ---------- */
 .ch-lit { opacity: var(--lit, 1); }
 .ch-heap { opacity: calc((var(--lit, 1) - 0.14) * 1.16); }
-.chest-stage { height: 21rem; }
-.chest-big { width: 19rem; bottom: 0.5rem; left: var(--x, 50%); transform: translateX(-50%); }
-.chest-jar { width: 9.75rem; bottom: 0.6rem; left: 78%; transform: translateX(-50%); }
+.chest-stage { height: 18.5rem; --alone: 19.5rem; --beside: 15.5rem; }
+.chest-big { width: calc(var(--alone) - (var(--alone) - var(--beside)) * var(--split, 0)); bottom: 0.5rem; left: calc(50% - 22% * var(--split, 0)); transform: translateX(-50%); }
+.chest-jar { width: 9.25rem; bottom: 0.6rem; left: 78%; transform: translateX(-50%); }
 .chest-loose { width: 11.5rem; height: 11.5rem; bottom: 2.6rem; left: 78%; transform: translateX(-50%); font-size: 15px; text-align: center; }
 /* The outline shows how much DUST there was, so the missing half is plain to see. */
 .chest-loose::before { content: ""; position: absolute; inset: 2%; border-radius: 50%; border: 1.5px dashed rgba(229,205,254,0.42); opacity: var(--burnt, 0); }
@@ -405,8 +405,7 @@ body::before {
 /* Hidden, not removed: both glasses share the colours defined in the first one. */
 .chest-jar[data-cold] .warm { position: absolute; inset: 0; visibility: hidden; }
 @media (max-width: 639px) {
-  .chest-stage { height: 15.5rem; }
-  .chest-big { width: 11.25rem; }
+  .chest-stage { height: 14.5rem; --alone: 15.5rem; --beside: 11.25rem; }
   .chest-jar { width: 6.4rem; }
   .chest-loose { width: 7.75rem; height: 7.75rem; bottom: 2rem; left: 81%; font-size: 13px; }
 }
