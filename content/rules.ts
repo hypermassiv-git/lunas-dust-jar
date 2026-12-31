@@ -15,12 +15,8 @@ export const LINKS = {
   revenue: "https://docs.neverland.money/revenue-distribution",
   governance: "https://docs.neverland.money/governance",
   tokenomics: "https://docs.neverland.money/tokenomics",
-  contracts: "https://docs.neverland.money/smart-contracts",
-  selfRepay: "https://docs.neverland.money/loan-self-repayment-system",
   fieldGuide: "https://vedustguide.neverland.money",
 };
-
-export const DUST_ADDRESS = "0xAD96C3dffCD6374294e2573A7fBBA96097CC8d7c";
 
 export const LOCK = {
   minDays: 28,

@@ -1,8 +1,8 @@
 export function Hero() {
   return (
-    <div className="pt-6 text-center font-normal sm:pt-14">
+    <div className="pt-6 text-center font-normal sm:pt-14 squat:pt-6">
       <h1 className="rise text-gradient font-display text-4xl leading-tight tracking-title sm:text-5xl lg:text-6xl">Luna&apos;s Dust Jar</h1>
-      <p className="rise mx-auto mt-3 max-w-2xl text-lg leading-snug text-ink-secondary sm:mt-5 sm:text-xl sm:leading-relaxed" style={{ "--d": "120ms" } as React.CSSProperties}>
+      <p className="rise mx-auto mt-3 max-w-2xl text-lg leading-snug text-ink-secondary sm:mt-5 sm:text-xl sm:leading-relaxed squat:mt-3" style={{ "--d": "120ms" } as React.CSSProperties}>
         DUST is Neverland&apos;s token. Lock it for a share of the revenue and a say in what happens next, and collect characters along the way.
       </p>
       <p className="rise mt-2 text-sm text-ink-secondary" style={{ "--d": "180ms" } as React.CSSProperties}>

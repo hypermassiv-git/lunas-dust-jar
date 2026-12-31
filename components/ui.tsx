@@ -1,7 +1,6 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useId } from "react";
-import { Pager, PhoneLink } from "@/components/Pager";
 import { LUNA, art } from "@/content/characters";
 import { PAGES } from "@/content/pages";
 
@@ -9,19 +8,17 @@ import { PAGES } from "@/content/pages";
 export function Page({ href, title, says, children }: { href: string; title: string; says: ReactNode; children: ReactNode }) {
   return (
     <main className="mx-auto max-w-4xl px-4 sm:px-6">
-      <div className="pt-12 text-center sm:pt-16">
+      <div className="pt-12 text-center sm:pt-16 short:pt-6">
         <p className="rise label">{PAGES.find((p) => p.href === href)?.label}</p>
-        <h1 className="rise text-gradient mt-3 font-display text-3xl font-normal leading-tight tracking-title sm:text-5xl" style={{ "--d": "60ms" } as CSSProperties}>
+        <h1 className="rise text-gradient mt-3 font-display text-3xl font-normal leading-tight tracking-title sm:text-5xl short:mt-1" style={{ "--d": "60ms" } as CSSProperties}>
           {title}
         </h1>
       </div>
-      <div className="rise mt-7 flex justify-center" style={{ "--d": "120ms" } as CSSProperties}>
+      <div className="rise mt-7 flex justify-center short:mt-4" style={{ "--d": "120ms" } as CSSProperties}>
         <LunaSays>{says}</LunaSays>
       </div>
-      <div className="mt-10 space-y-6">
+      <div className="mt-10 space-y-6 short:mt-6">
         {children}
-        <Pager href={href} />
-        <PhoneLink href={href} />
       </div>
     </main>
   );

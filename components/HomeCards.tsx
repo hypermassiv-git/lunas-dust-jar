@@ -5,32 +5,30 @@ import { DustJar } from "@/components/DustJar";
 import { NADETTE, art } from "@/content/characters";
 import { PAGES } from "@/content/pages";
 
-const TILE = "size-24 shrink-0 rounded-2xl sm:size-28";
+// Each picture stands in a piece of Hyper's painted forest: how far across and down the painting to look.
+const SCENES = { sky: "35% 3%", mushrooms: "2% 84%", clearing: "55% 79%" };
 
-function Picture({ src, plain = false }: { src: string; plain?: boolean }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" width={112} height={112} className={`${TILE} ${plain ? "object-cover" : "bg-white/[0.06] object-contain p-3"}`} />;
-}
-
-function MiniJar({ fill }: { fill: number }) {
+function Tile({ scene, children }: { scene: keyof typeof SCENES; children: ReactNode }) {
   return (
-    <span aria-hidden className={`${TILE} flex items-center justify-center bg-white/[0.06]`}>
-      <DustJar fill={fill} grains={900} label="" className="w-14 sm:w-16" />
+    <span aria-hidden className="relative block size-24 shrink-0 overflow-hidden rounded-2xl sm:size-28 bg-[url(/art/home/glade-phone.jpg)] bg-[length:238%_auto]" style={{ backgroundPosition: SCENES[scene] }}>
+      {children}
     </span>
   );
 }
 
-function MiniChest() {
-  return <span aria-hidden className={`${TILE} block bg-white/[0.06]`}><ChestScene goal="none" small /></span>;
-}
-
 const CARDS: Record<string, { title: string; body: string; picture: ReactNode }> = {
-  "/basics": { title: "Follow one grain", body: "What DUST is, where it comes from, and how it turns into veDUST.", picture: <Picture src="/tokens/dust.svg" /> },
-  "/claim": { title: "Claim your DUST", body: "Your wallet or a lock? See what each choice gives you.", picture: <MiniChest /> },
-  "/lock": { title: "Time or Infinite?", body: "What each lock means, and which one suits you.", picture: <Picture src="/art/items/tick-tock-clock.avif" /> },
-  "/uses": { title: "Put it to work", body: "Share revenue, vote, make a Legendary, or shop with Nadette.", picture: <Picture src={art(NADETTE)} plain /> },
-  "/leave": { title: "Break a lock early", body: "What happens if you do, and the ways out that burn nothing.", picture: <MiniJar fill={0.45} /> },
-  "/good-to-know": { title: "Read before you lock", body: "Dates, top-ups, selling, and the real DUST address.", picture: <Picture src="/art/items/ancient-manuscript.avif" /> },
+  "/basics": {
+    title: "Follow one grain", body: "What DUST is, and how it turns into veDUST.",
+    // eslint-disable-next-line @next/next/no-img-element
+    picture: <Tile scene="sky"><img src="/tokens/dust.svg" alt="" width={84} height={84} className="absolute inset-0 m-auto size-16 sm:size-[4.75rem] drop-shadow-[0_0_14px_rgba(226,170,255,0.95)]" /></Tile>,
+  },
+  "/claim": { title: "Claim your DUST", body: "Your wallet or a lock? See what each gives you.", picture: <Tile scene="mushrooms"><ChestScene goal="none" small /></Tile> },
+  "/lock": { title: "Time or Infinite?", body: "Two ways to lock, and how to get out.", picture: <Tile scene="clearing"><DustJar fill={0.9} closed grains={1400} label="" className="!absolute bottom-1.5 left-1/2 w-14 -translate-x-1/2 sm:bottom-2 sm:w-16" /></Tile> },
+  "/uses": {
+    title: "Put it to work", body: "Share revenue, vote, go Legendary or go shiny.",
+    // eslint-disable-next-line @next/next/no-img-element
+    picture: <img src={art(NADETTE)} alt="" width={112} height={112} className="size-24 shrink-0 rounded-2xl object-cover sm:size-28" />,
+  },
 };
 
 export function HomeCards() {
@@ -43,9 +41,9 @@ export function HomeCards() {
             {c.picture}
             <span className="min-w-0">
               <span className="label block">{p.label}</span>
-              <span className="mt-1 block text-xl">{c.title}</span>
-              <span className="mt-1 block text-[15px] leading-relaxed text-ink-secondary">{c.body}</span>
-              <span className="mt-2 block text-[15px] text-lavender transition-transform group-hover:translate-x-0.5">Explore →</span>
+              <span className="mt-1 block text-xl font-bold">{c.title}</span>
+              <span className="mt-1 block text-sm font-normal leading-relaxed text-ink-secondary">{c.body}</span>
+              <span className="mt-2 block text-sm text-lavender transition-transform group-hover:translate-x-0.5">Explore →</span>
             </span>
           </Link>
         );

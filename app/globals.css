@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+/* Short laptop windows, where the usual spacing would push things off the bottom. */
+@custom-variant short {
+  @media (min-width: 64rem) and (max-height: 879px) {
+    @slot;
+  }
+}
+
+/* The usual laptop window: the home page closes up the gaps around its scene, so the whole jar stays in view. Nothing in it gets smaller. */
+@custom-variant squat {
+  @media (min-width: 64rem) and (max-height: 831px) {
+    @slot;
+  }
+}
+
 /*
  * Theme tokens — matched to app.neverland.money's measured styles (see docs/STYLE_GUIDE.md).
  * Change the look here; components only use these tokens.
@@ -380,14 +394,16 @@ body::before {
 .magic-jar[data-open] .magic-cork { transform: translate(125%, 10%) rotate(32deg); }
 @keyframes luna-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-14px) rotate(1.5deg); } }
 @keyframes luna-says { from { opacity: 0; transform: scale(0.92); } }
+@keyframes luna-line { from { opacity: 0; transform: translateY(4px); } }
+@keyframes next-star { 50% { opacity: 0.75; transform: scale(0.82); } }
 @keyframes cork-rattle { 0%, 82%, 100% { transform: none; } 85%, 91% { transform: translateY(-5%) rotate(-5deg); } 88%, 94% { transform: translateY(-3%) rotate(5deg); } }
 @media (prefers-reduced-motion: no-preference) {
   .luna-float { animation: luna-float 7s ease-in-out infinite; }
   .luna-says { animation: luna-says 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+  .luna-line { animation: luna-line 0.35s ease-out both; }
+  .next-star { animation: next-star 2.4s ease-in-out infinite; }
   .magic-jar:not([data-open]) .magic-cork { animation: cork-rattle 2.6s ease-in-out infinite; }
 }
-/* These sit on the painted ground, so they need a darker base than other chips. */
-.jar-chip:not([aria-pressed="true"]) { background-color: rgba(30, 8, 72, 0.82); }
 
 /* ---------- The chest ---------- */
 .ch-lit { opacity: var(--lit, 1); }

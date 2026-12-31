@@ -44,8 +44,8 @@ export function RevenueDemo() {
         <p className="mt-4 min-h-12 text-center leading-relaxed text-ink-secondary" aria-live="polite" data-testid="stream">{REVENUE_SPLIT[part].body}</p>
       </div>
 
-      <h4 className="mt-8 text-lg tracking-[0.02em]">The more you lock, the more you get</h4>
-      <p className="mt-1 text-[15px] leading-relaxed text-ink-secondary">Holders share the USDC by veDUST power. More DUST and a longer lock both add to yours.</p>
+      <h4 className="mt-8 text-lg tracking-[0.02em]">How much USDC is yours?</h4>
+      <p className="mt-1 text-[15px] leading-relaxed text-ink-secondary">Every Thursday at midnight UTC, Neverland takes a snapshot of everyone&apos;s veDUST power. If you have 1% of the power, you can claim 1% of that week&apos;s USDC for holders. How much you get depends on what Neverland earned and how much power everyone else has.</p>
       <ul className="mt-5 grid grid-cols-3 gap-2 sm:gap-4">
         {HOLDERS.map((h) => (
           <li key={h.name} className="flex flex-col items-center text-center text-[13px] leading-snug text-ink-secondary sm:text-[15px]">

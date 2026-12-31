@@ -28,7 +28,7 @@ const STEPS = [
   {
     name: "Unlock",
     title: "Get your DUST back",
-    body: "When a time lock ends, all your DUST is yours to sell, use or lock again. An Infinite Lock has no end date.",
+    body: "When a time lock ends, you can withdraw all the DUST inside without a penalty. An Infinite Lock has no end date.",
   },
 ];
 

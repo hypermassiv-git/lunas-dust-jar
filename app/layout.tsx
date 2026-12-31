@@ -9,7 +9,7 @@ const quicksand = Quicksand({ subsets: ["latin"], variable: "--font-quicksand" }
 const cinzel = Cinzel({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-cinzel" });
 
 const TITLE = "Luna's Dust Jar: How DUST works on Neverland";
-const DESCRIPTION = "Claim it, lock it, spend it or leave early: play with a jar of DUST and see what each choice does. Read-only, no wallet connection.";
+const DESCRIPTION = "Claim it, lock it or spend it: play with a jar of DUST and see what each choice does. Read-only, no wallet connection.";
 
 // Tints the browser bar on phones to match the night-purple backdrop.
 export const viewport: Viewport = { themeColor: "#12002c" };

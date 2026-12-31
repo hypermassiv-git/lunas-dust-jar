@@ -2,27 +2,30 @@
 
 import Link from "next/link";
 import { type ReactNode, type TouchEvent, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { GRID, SHAPES, type Target, load, sample } from "@/components/DustShapes";
 import { GlassBack, GlassFront, Cork, Glade } from "@/components/Glade";
 import { LUNA, shinyArt } from "@/content/characters";
 import { LUNA_ART } from "@/content/openers";
 import { LEGENDARY } from "@/content/rules";
+import { reveal } from "@/lib/reveal";
 import { TINTS, calm, clamp, grainCanvas, letGo, smooth } from "@/lib/grains";
 
 const OUT = 3.4, HOLD = 5, IN = 2.6, REST = 0.5; // seconds: pour out, hold the picture, drift home, breathe
-const WAKE = 3.2; // the jar opens by itself after this long, unless the reader opens it first
+const PUFF = 2.6; // the jar never opens by itself. While it waits, a few sparks slip out this often, in time with the cork
 const STAY = 0.2; // the share of the DUST that never leaves the jar, so it always glows
-const LINGER = 12, QUICK = 2.3; // on phones, a picture someone picks stays longer, and the DUST gets there this much faster
+const LINGER = 12, QUICK = 2.3; // a picture someone picks stays longer, and the DUST gets there this much faster
 const FLIES = 46, SPARKS = 160;
 
-/** What Luna says about each picture. They have to make sense to someone who owns no DUST. */
-const SAYS: Record<string, { before?: string; name: string; after: string }> = {
-  shut: { name: "Psst!", after: " I've been keeping something bright in this jar. Go on, open it." },
-  dust: { before: "This is ", name: "DUST", after: ", Neverland's token. Watch what it can turn into!" },
-  revenue: { before: "Ooh, ", name: "weekly USDC", after: "! Lock DUST and you share what Neverland earns. Some weeks bring more than others." },
-  vote: { name: "A vote", after: "! Locked DUST is voting power, so you help decide what Neverland does next." },
-  legendary: { before: "Look, ", name: "a Legendary", after: `! Put ${LEGENDARY.newLockDust.toLocaleString("en-US")} DUST or more from your wallet in a new lock, and one of our 10 rarest characters is yours.` },
-  shop: { before: "That's me, but ", name: "shiny", after: "! Spend DUST at Nadette's Shop for a chance to make your character shiny, or swap it for another." },
+/** What Luna says about each picture. They have to make sense to someone who owns no DUST.
+    On desktop her bubble ends with `next`, which leads into the picture after it. Phones swipe instead, so there the line can end with `end`. */
+const SAYS: Record<string, { before?: string; name: string; after: string; end?: string; next: string }> = {
+  shut: { name: "Psst!", after: " I've been keeping something bright in this jar.", next: "Go on, open it" },
+  dust: { before: "This is ", name: "DUST", after: ", Neverland's token.", end: " Watch what it can turn into!", next: "Watch what it can do" },
+  revenue: { before: "Ooh, ", name: "weekly USDC", after: "! Lock DUST to share what Neverland earns. Some weeks are bigger.", next: "And you get a say, too" },
+  vote: { name: "A vote", after: "! Locked DUST is voting power, so you help decide what Neverland does next.", next: "Now, meet someone rare" },
+  legendary: { before: "Look, ", name: "a Legendary", after: `! Put ${LEGENDARY.newLockDust.toLocaleString("en-US")}+ DUST from your wallet in a new lock, and one is yours.`, next: "Want to see me sparkle?" },
+  shop: { before: "That's me, but ", name: "shiny", after: "! Spend DUST at Nadette's Shop for a chance to make your character shiny.", next: "Shall we go again?" },
 };
 
 type Api = { go: (i: number) => void; step: (by: number) => void };
@@ -31,11 +34,13 @@ type Api = { go: (i: number) => void; step: (by: number) => void };
 export function MagicJar({ children }: { children: ReactNode }) {
   const [at, setAt] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
+  const [begun, setBegun] = useState(false); // whether someone has opened the jar yet
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const jar = useRef<HTMLButtonElement>(null);
   const real = useRef<HTMLDivElement>(null);
   const words = useRef<HTMLDivElement>(null);
+  const reading = useRef(false); // while someone points at Luna's words, the picture waits for them
   const flash = useRef<HTMLSpanElement>(null);
   const api = useRef<Api>({ go: () => {}, step: () => {} });
   const shape = at === null ? null : SHAPES[at];
@@ -78,7 +83,7 @@ export function MagicJar({ children }: { children: ReactNode }) {
     const sparks = Array.from({ length: SPARKS }, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 0, c: 0 }));
 
     let W = 0, H = 0, R = 1, S = 1, cx = 0, sy = 0, jw = 0, jt = 0, jh = 0;
-    let targets: Target[] = [], cur = 0, want: number | null = null, phase: "shut" | "out" | "hold" | "in" | "rest" = "shut", since = 0;
+    let targets: Target[] = [], cur = 0, want: number | null = null, phase: "shut" | "out" | "hold" | "in" | "rest" = "shut", since = 0, early: number | null = null;
     let now = 0, last = 0, raf = 0, shown = false, dead = false, burst = false, told = false;
     let pace = 1, picked = false; // how fast the DUST flies, and whether someone chose this picture
     let solid = 0; // how far the DUST has turned into the real picture, 0 to 1
@@ -118,7 +123,7 @@ export function MagicJar({ children }: { children: ReactNode }) {
       let away = 0;
       // Once the picture has gathered, it turns into the real thing, and some of its DUST circles it.
       solid += ((phase === "hold" && since > 0.15 ? 1 : 0) - solid) * Math.min(1, dt * (phase === "hold" ? 0.045 : 0.12));
-      if (still) solid = 1;
+      if (still) solid = phase === "hold" ? 1 : 0;
       real.current.style.transform = `translateY(${still ? 0 : Math.sin(now * 0.9) * 4}px)`;
       for (let i = 0; i < SHAPES.length; i++) (real.current.children[i] as HTMLElement).style.opacity = String(i === cur ? solid : 0);
       for (let n = 0; n < N; n++) {
@@ -232,14 +237,25 @@ export function MagicJar({ children }: { children: ReactNode }) {
       flash.current?.animate([{ opacity: 0, transform: "scale(0.4)" }, { opacity: 0.9, transform: "scale(0.9)", offset: 0.25 }, { opacity: 0, transform: "scale(1.5)" }], { duration: 1100, easing: "ease-out" });
     };
 
+    const puff = () => {
+      for (const q of sparks.slice(0, 9)) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        Object.assign(q, { x: cx + side * jw * 0.24, y: jt + jh * 0.03, vx: side * (0.3 + Math.random() * 1.6), vy: -1.2 - Math.random() * 2.4, life: 0.7 + Math.random() * 0.5, c: Math.floor(Math.random() * TINTS.length) });
+      }
+    };
+
     const tick = (dt: number) => {
       since += dt / 60;
-      if (phase === "shut" && since > WAKE && want === null) start(0);
+      if (phase === "shut") { if (since > PUFF) { since = 0; puff(); } }
       else if (phase === "out") {
         if (!told && since > (OUT * 0.45) / pace) { told = true; setAt(cur); }
         if (!burst && since > (OUT * 0.93) / pace) { burst = true; sparkle(); }
         if (since >= OUT / pace) turn("hold");
-      } else if (phase === "hold" && (since > (picked ? LINGER : HOLD) || want !== null)) turn("in");
+      } else if (phase === "hold") {
+        const stays = picked ? LINGER : HOLD;
+        if (reading.current) since = Math.min(since, stays - 2);
+        if (since > stays || want !== null) turn("in");
+      }
       else if (phase === "in" && since >= IN / pace) turn("rest");
       else if (phase === "rest" && since > REST / pace) {
         const next = want ?? cur + 1;
@@ -251,7 +267,6 @@ export function MagicJar({ children }: { children: ReactNode }) {
           setOpen(false);
           setAt(null);
           turn("shut");
-          since = -Infinity;
         }
       }
     };
@@ -271,16 +286,14 @@ export function MagicJar({ children }: { children: ReactNode }) {
 
     api.current = {
       go: (i) => {
-        if (!targets.length) return;
+        if (!targets.length) { early = i; return; } // the pictures are still loading, so open as soon as they are here
         if (still) return rest(i);
-        if (innerWidth < 640) {
-          // Answer straight away: the dots and Luna's words change at once, and the DUST hurries.
-          if (phase === "in" || phase === "out") since *= pace / QUICK;
-          pace = QUICK;
-          picked = true;
-          setAt(i);
-          setOpen(true);
-        }
+        // Answer straight away: the stars and Luna's words change at once, and the DUST hurries.
+        if (phase === "in" || phase === "out") since *= pace / QUICK;
+        pace = QUICK;
+        picked = true;
+        setAt(i);
+        setOpen(true);
         if (phase === "shut") start(i);
         else if (i !== cur || phase === "in" || phase === "rest") {
           want = i;
@@ -309,8 +322,9 @@ export function MagicJar({ children }: { children: ReactNode }) {
       targets = imgs.map(([img, figure], i) => sample(img, SHAPES[i], figure, N));
       resize.observe(el);
       seen.observe(el);
-      if (still) rest(0);
+      if (still) draw(0);
       else wake();
+      if (early !== null) api.current.go(early);
     });
     return () => {
       dead = true;
@@ -324,15 +338,23 @@ export function MagicJar({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Before the picture changes, bring it into view. On phones that means the scene and Luna's words together.
-  const show = () => {
-    const top = stage.current!.getBoundingClientRect().top;
-    const under = innerWidth < 640 ? words.current!.getBoundingClientRect().bottom - (innerHeight - 92) : 0; // 92 clears the tab bar
-    const by = top < 0 ? top - 8 : Math.min(Math.max(0, under), Math.max(0, top - 8));
-    if (by) scrollBy({ top: by, behavior: calm() ? "auto" : "smooth" });
-  };
-  const pick = (i: number) => { show(); api.current.go(i); };
-  const step = (by: number) => { if (innerWidth < 640) show(); api.current.step(by); };
+  // Before the picture changes, bring it into view, along with Luna's words where they sit below the scene.
+  const show = () => reveal(stage.current, words.current?.offsetParent ? words.current : real.current);
+  const begin = () => { if (!begun) flushSync(() => setBegun(true)); };
+  const pick = (i: number) => { begin(); show(); api.current.go(i); };
+  const step = (by: number) => { begin(); show(); api.current.step(by); };
+
+  // The left and right arrow keys turn the pictures while the scene is on screen.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!by || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const b = stage.current!.getBoundingClientRect();
+      if (b.bottom > 120 && b.top < innerHeight - 120) { setBegun(true); api.current.step(by); }
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, []);
 
   // Swipe sideways to turn the pictures. Up and down still scrolls the page.
   const finger = useRef({ x: 0, y: 0, swiped: 0 });
@@ -351,10 +373,10 @@ export function MagicJar({ children }: { children: ReactNode }) {
       <div className="relative">
         {/* Dims the painted leaves behind the title, so every word stays easy to read. */}
         <span aria-hidden className="pointer-events-none absolute -inset-x-4 -bottom-6 top-0 -z-[5] mx-auto max-w-5xl bg-[radial-gradient(closest-side,rgba(18,0,44,0.82),rgba(18,0,44,0.66)_68%,transparent)]" />
-        <span aria-hidden className="pointer-events-none absolute -top-24 left-1/2 -z-[5] h-36 w-screen -translate-x-1/2 bg-gradient-to-b from-[#1c0540] from-45% to-transparent opacity-80 lg:hidden" />
+        <span aria-hidden className="pointer-events-none absolute -top-24 left-1/2 -z-[5] h-36 w-screen -translate-x-1/2 bg-gradient-to-b from-[#1c0540] from-45% to-transparent opacity-80 md:h-56 md:from-40% md:opacity-90" />
         {children}
       </div>
-      <div ref={stage} {...swipe} className="relative mx-auto mt-3 h-[clamp(18rem,calc(100svh-22rem),24rem)] sm:mt-1 touch-pan-y touch-pinch-zoom w-full max-w-5xl sm:h-[clamp(31rem,calc(100svh-23rem),36rem)]" data-testid="stage">
+      <div ref={stage} {...swipe} className="relative mx-auto mt-3 h-[clamp(18rem,calc(100svh-22rem),24rem)] sm:mt-1 touch-pan-y touch-pinch-zoom w-full max-w-5xl sm:h-[clamp(31rem,calc(100svh-28.5rem),36rem)] lg:h-[clamp(31rem,calc(100svh-23rem),36rem)]" data-testid="stage">
         <Glade />
         <span ref={flash} aria-hidden className="pointer-events-none absolute left-1/2 top-[2%] -ml-48 size-96 rounded-full bg-[radial-gradient(closest-side,rgba(255,240,205,0.75),rgba(200,140,255,0.28)_45%,transparent)] opacity-0" />
         <div ref={real} aria-hidden className="pointer-events-none absolute" data-testid="real">
@@ -394,54 +416,89 @@ export function MagicJar({ children }: { children: ReactNode }) {
           <GlassFront />
           <Cork />
         </span>
-        {open && [-1, 1].map((by) => (
-          <button key={by} type="button" aria-label={by < 0 ? "Previous picture" : "Next picture"} onClick={() => step(by)} className={`absolute top-[24%] grid size-12 place-items-center sm:hidden ${by < 0 ? "-left-2" : "-right-2"}`}>
-            <span className="grid size-9 place-items-center rounded-full border border-lavender/45 bg-[#2b1163]/85">
-              <Chevron flip={by < 0} />
-            </span>
-          </button>
-        ))}
-        <Bubble shape={shape} className="absolute bottom-[19.5rem] left-0 hidden w-80 lg:block" tail="-bottom-2 left-[58%] border-b border-r" />
-        {/* On phones her invitation floats in the empty sky, so it's on the first screen. It goes before the DUST needs the space. */}
-        {!open && <Bubble shape={null} className="absolute bottom-[10.75rem] left-0 w-72 sm:hidden" tail="-bottom-2 left-12 border-b border-r" />}
+        <Story shape={shape} reading={reading} next={() => step(1)} />
+        {/* On phones her invitation floats in the empty sky until someone opens the jar. Then her words move below the scene, with the stars. */}
+        {!begun && <Bubble open={() => step(1)} shape={null} className="absolute bottom-[10.75rem] left-0 w-72 sm:hidden" tail="-bottom-2 left-12 border-b border-r" />}
       </div>
-      {/* Phones: a dot for each picture, since swiping the scene turns them. */}
-      <div role="group" aria-label="What DUST can become" className="relative flex justify-center sm:hidden">
-        {SHAPES.map((s, i) => (
-          <button key={s.id} type="button" aria-label={s.name} aria-pressed={i === at} onClick={() => pick(i)} className="group grid h-10 w-9 place-items-center">
-            <span className="h-2 w-2 rounded-full bg-white/40 transition-all duration-300 group-aria-pressed:w-6 group-aria-pressed:bg-lavender" />
-          </button>
-        ))}
+      {/* Phones and tablets: a star for each picture, and the one showing glows. A swipe and the jar turn them too. On desktop Luna leads. */}
+      <div className={`relative flex items-center justify-center lg:hidden ${begun ? "" : "max-sm:hidden"}`}>
+        <Turn by={-1} step={step} />
+        <div role="group" aria-label="What DUST can become" className="flex">
+          {SHAPES.map((s, i) => (
+            <button key={s.id} type="button" title={s.name} aria-label={s.name} aria-pressed={i === at} onClick={() => pick(i)} className="group grid h-11 w-9 cursor-pointer place-items-center sm:w-10">
+              <svg viewBox="0 0 24 24" aria-hidden className="size-7 scale-[0.52] fill-[#cdb2f5] drop-shadow-[0_0_3px_rgba(24,4,56,0.9)] transition-all duration-300 group-hover:scale-75 group-hover:fill-white group-aria-pressed:scale-100 group-aria-pressed:fill-white group-aria-pressed:drop-shadow-[0_0_7px_rgba(255,214,140,0.95)]">
+                <path d="M12 0c.8 7.6 3.6 11.2 12 12-8.4.8-11.2 4.4-12 12-.8-7.6-3.6-11.2-12-12 8.4-.8 11.2-4.4 12-12z" />
+              </svg>
+            </button>
+          ))}
+        </div>
+        <Turn by={1} step={step} />
       </div>
-      <div ref={words} className="lg:hidden"><Bubble shape={shape} className={`relative mx-auto mt-1 min-h-36 max-w-xl sm:mt-4 sm:min-h-32 ${shape ? "" : "max-sm:invisible"}`} tail="-top-2 left-12 border-l border-t sm:left-28" /></div>
-      <div role="group" aria-label="What DUST can become" className="relative mt-2 flex flex-wrap justify-center gap-2 max-sm:hidden">
-        {SHAPES.map((s, i) => (
-          <button key={s.id} type="button" className="chip jar-chip" aria-pressed={i === at} onClick={() => pick(i)}>{s.name}</button>
-        ))}
-      </div>
+      <div ref={words} className={`lg:hidden ${begun ? "" : "max-sm:hidden"}`}><Bubble open={() => step(1)} shape={shape} className="relative mx-auto mt-1 min-h-36 max-w-xl sm:min-h-32" tail="-top-2 left-12 border-l border-t sm:left-28" /></div>
     </section>
   );
 }
 
-function Chevron({ flip }: { flip: boolean }) {
+function Turn({ by, step }: { by: -1 | 1; step: (by: number) => void }) {
   return (
-    <svg viewBox="0 0 24 24" className={`size-5 ${flip ? "-scale-x-100" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 5 7 7-7 7" /></svg>
+    <button type="button" aria-label={by < 0 ? "Previous picture" : "Next picture"} onClick={() => step(by)} className="grid size-11 cursor-pointer place-items-center text-lavender transition-colors hover:text-white">
+      <svg viewBox="0 0 24 24" className={`size-6 drop-shadow-[0_0_3px_rgba(24,4,56,0.9)] ${by < 0 ? "-scale-x-100" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 5 7 7-7 7" /></svg>
+    </button>
   );
 }
 
 /** Luna's words about what the DUST has become. Above her head on wide screens, under her feet on smaller ones. */
-function Bubble({ shape, className, tail }: { shape: (typeof SHAPES)[number] | null; className: string; tail: string }) {
-  const { before = "", name, after } = SAYS[shape?.id ?? "shut"];
+function Bubble({ shape, className, tail, open }: { shape: (typeof SHAPES)[number] | null; className: string; tail: string; open: () => void }) {
   return (
     <div className={className} aria-live="polite">
       <div key={shape?.id ?? "shut"} className="luna-says relative rounded-3xl border border-lavender/45 bg-[#2b1163] px-4 py-3 text-left text-base leading-normal sm:px-5 sm:py-4 sm:text-[17px] sm:leading-relaxed shadow-[0_0_36px_rgba(190,120,255,0.35)]">
         <span aria-hidden className={`absolute size-4 rotate-45 border-lavender/45 bg-[#2b1163] ${tail}`} />
-        <p>
-          <span className="sr-only">Luna says: </span>
-          {before}<strong className="font-bold text-lavender" data-testid="magic-name">{name}</strong>{after}{" "}
-          {shape?.link && <Link href={`/uses#${shape.id}`} className="whitespace-nowrap text-lavender underline decoration-white/30 underline-offset-4 hover:decoration-white/70">{shape.link} →</Link>}
-        </p>
+        <p><Line shape={shape} end /></p>
+        {!shape && (
+          <button type="button" onClick={open} className="group relative mt-2 flex w-full cursor-pointer items-center justify-between gap-3 border-t border-lavender/25 pt-2.5 text-left font-semibold text-[#ffd98a]">{SAYS.shut.next}<NextStar /></button>
+        )}
       </div>
+    </div>
+  );
+}
+
+function Line({ shape, end = false }: { shape: (typeof SHAPES)[number] | null; end?: boolean }) {
+  const says = SAYS[shape?.id ?? "shut"];
+  return (
+    <>
+      <span className="sr-only">Luna says: </span>
+      {says.before}<strong className="font-bold text-lavender" data-testid="magic-name">{says.name}</strong>{says.after}{end && says.end}{" "}
+      {shape?.link && <Link href={`/uses#${shape.id}`} className="whitespace-nowrap text-lavender underline lg:block lg:w-fit decoration-white/30 underline-offset-4 hover:decoration-white/70">{shape.link} →</Link>}
+    </>
+  );
+}
+
+function NextStar() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className="next-star size-6 shrink-0 fill-[#ffe9b8] drop-shadow-[0_0_6px_rgba(255,205,120,0.9)] transition-[rotate,scale] duration-300 group-hover:rotate-90 group-hover:scale-125">
+      <path d="M12 0c.8 7.6 3.6 11.2 12 12-8.4.8-11.2 4.4-12 12-.8-7.6-3.6-11.2-12-12 8.4-.8 11.2-4.4 12-12z" />
+    </svg>
+  );
+}
+
+/** Desktop: Luna tells the story, and the last line of her bubble shows the next picture.
+    The bubble grows upwards, so that line stays under the pointer for the next click. */
+function Story({ shape, reading, next }: { shape: (typeof SHAPES)[number] | null; reading: { current: boolean }; next: () => void }) {
+  const id = shape?.id ?? "shut";
+  return (
+    <div
+      onPointerEnter={() => { reading.current = true; }}
+      onPointerLeave={() => { reading.current = false; }}
+      onFocus={(e) => { if (e.target.matches(":focus-visible")) reading.current = true; }}
+      onBlur={() => { reading.current = false; }}
+      className="luna-says absolute bottom-[19.5rem] left-0 hidden w-80 rounded-3xl border border-lavender/45 bg-[#2b1163] text-left text-[17px] leading-relaxed shadow-[0_0_36px_rgba(190,120,255,0.35)] lg:block"
+    >
+      <span aria-hidden className="absolute -bottom-2 left-[58%] size-4 rotate-45 border-b border-r border-lavender/45 bg-[#2b1163]" />
+      <div aria-live="polite" className="px-5 pb-3 pt-4"><p key={id} className="luna-line"><Line shape={shape} /></p></div>
+      <button type="button" data-testid="next" onClick={next} className="group relative flex w-full cursor-pointer items-center justify-between gap-3 rounded-b-3xl px-5 pb-3.5 pt-3 text-left font-semibold text-[#ffd98a] transition-colors hover:text-white before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-lavender/25">
+        <span key={id} className="luna-line">{SAYS[id].next}</span>
+        <NextStar />
+      </button>
     </div>
   );
 }

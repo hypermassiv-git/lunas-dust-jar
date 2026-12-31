@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { More, Panel } from "@/components/ui";
 import { ARCHETYPE_LABEL, type Character, art, shinyArt } from "@/content/characters";
 import { LEGENDARY, LINKS } from "@/content/rules";
 import { shinyChance } from "@/lib/dust";
 import { pct } from "@/lib/format";
 import { CLOCK_COST, FRESH, type Pet, REROLL_COST, SHINY_ITEM, crystal, manuscript, stew, tryDaily, tryShiny } from "@/lib/magic";
+import { reveal } from "@/lib/reveal";
 
 const roll = () => Math.random();
 
@@ -14,25 +15,31 @@ export function ShopDemo() {
   const [pet, setPet] = useState<Pet>(FRESH);
   const item = SHINY_ITEM[pet.who.archetype];
   const isLegendary = pet.who.archetype === "legendary";
+  const counter = useRef<HTMLDivElement>(null), log = useRef<HTMLParagraphElement>(null);
+  // Bring the character back into view when it changes. On phones the items sit below it.
+  useEffect(() => { if (pet !== FRESH) reveal(counter.current, log.current); }, [pet]);
   const use = (fn: (p: Pet) => Pet) => setPet(fn(pet));
 
   return (
     <Panel title="Nadette's Shop" intro="Spend DUST on items that change your character. This is a practice counter with the shop's real prices and odds, so you can see what it might cost before you spend a thing.">
-      <div className="grid gap-6 sm:grid-cols-[230px_1fr]">
-        <div className="text-center">
-          <div className={`relative mx-auto size-48 overflow-hidden rounded-panel ring-1 ring-white/15 sm:size-auto sm:aspect-square ${pet.shiny ? "shadow-[0_0_44px_rgba(240,171,252,0.5)]" : ""}`}>
+      <div ref={counter} className="grid gap-4 sm:grid-cols-[230px_1fr] sm:gap-x-6 sm:gap-y-5">
+        <div className="grid grid-cols-[8rem_1fr] items-center gap-4 sm:block sm:text-center">
+          <div className={`relative size-32 overflow-hidden rounded-panel ring-1 ring-white/15 sm:size-auto sm:aspect-square ${pet.shiny ? "shadow-[0_0_44px_rgba(240,171,252,0.5)]" : ""}`}>
             {pet.shiny ? <ShinyVideo key={shinyArt(pet.who)} who={pet.who} /> : (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={art(pet.who)} src={art(pet.who)} alt={pet.who.name} width={230} height={230} className="pop size-full object-cover" />
             )}
           </div>
-          <p className="mt-3 text-lg leading-tight" data-testid="pet-name">{pet.shiny && "Shiny "}{pet.who.name}</p>
-          <p className="text-[15px] text-ink-secondary">{ARCHETYPE_LABEL[pet.who.archetype]}</p>
-          <div className="well mt-3 flex items-center justify-between px-4 py-3">
-            <span className="text-[15px] text-ink-secondary">DUST spent</span>
-            <span className="text-xl tabular-nums" data-testid="spent">{pet.spent.toLocaleString("en-US")}</span>
+          <div>
+            <p className="text-lg leading-tight sm:mt-3" data-testid="pet-name">{pet.shiny && "Shiny "}{pet.who.name}</p>
+            <p className="text-[15px] text-ink-secondary">{ARCHETYPE_LABEL[pet.who.archetype]}</p>
+            <div className="well mt-3 flex items-center justify-between px-3 py-2 sm:px-4 sm:py-3">
+              <span className="text-[15px] text-ink-secondary">DUST spent</span>
+              <span className="text-xl tabular-nums" data-testid="spent">{pet.spent.toLocaleString("en-US")}</span>
+            </div>
           </div>
         </div>
+        <p ref={log} className="min-h-14 leading-relaxed sm:order-last sm:col-span-2 sm:min-h-7" aria-live="polite" data-testid="log">{pet.log}</p>
         <div className="min-w-0 space-y-2">
           <Item slug={item.slug} name={item.name} cost={`${item.cost + (pet.triedToday && !pet.shiny ? CLOCK_COST : 0)} DUST`} disabled={pet.shiny} onClick={() => use((p) => tryShiny(p, roll))}>
             {pet.shiny ? "Already shiny." : `Try to make it shiny. ${pct(shinyChance(pet.fails))} chance${pet.triedToday ? `, with a Tick-Tock Clock (${CLOCK_COST}) to try again today` : ""}.`}
@@ -44,18 +51,17 @@ export function ShopDemo() {
             {isLegendary ? "Doesn't work on a Legendary." : "Swap for a different kind of character. Never a Legendary."}
           </Item>
           <Item slug="ancient-manuscript" name="Ancient Manuscript" cost={`${LEGENDARY.manuscriptCost.toLocaleString("en-US")} DUST`} disabled={isLegendary} onClick={() => use((p) => manuscript(p, roll))}>
-            {isLegendary ? "Already Legendary." : `Make it Legendary for good. The real one needs ${LEGENDARY.manuscriptLockDust.toLocaleString("en-US")}+ DUST in the lock.`}
+            {isLegendary ? "Already Legendary." : `Make it Legendary for good. Stock is limited. You need ${LEGENDARY.manuscriptLockDust.toLocaleString("en-US")}+ DUST in the lock.`}
           </Item>
         </div>
       </div>
-      <p className="mt-5 min-h-14 leading-relaxed sm:min-h-7" aria-live="polite" data-testid="log">{pet.log}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className="btn-ghost h-11" disabled={pet.shiny} onClick={() => use((p) => tryDaily(p, 10, roll))}>Try once a day for 10 days</button>
         <button type="button" className="btn-ghost h-11" disabled={pet === FRESH} onClick={() => setPet(FRESH)}>↻ Start over</button>
         <span className="text-[15px] tabular-nums text-ink-secondary">Day {pet.days}</span>
       </div>
       <p className="mt-5 text-[15px] leading-relaxed text-ink-secondary">
-        <span className="text-ink">Good to know:</span> every failed try adds 0.5% to the next one, and that progress stays with the veDUST. A shiny character is animated and adds 5% to the Pearls you earn on Neverland&apos;s leaderboard. It doesn&apos;t change your power or your USDC.
+        Each veDUST gets a fresh try at midnight UTC. Miss once and your chance goes from 1% to 1.5%. Each miss adds another half a percentage point. Your progress stays with that veDUST. Each shiny you hold earns you 5% more Pearls on the leaderboard. Your power and USDC stay the same.
       </p>
       <p className="mt-2"><More href={`${LINKS.fieldGuide}/magic`}>All 9 items in the veDUST Field Guide</More></p>
     </Panel>
