@@ -40,35 +40,53 @@ const STAGES: { id: string; label: string; days: number; infinite?: boolean }[] 
 /** What pulling the cork out early does. It comes last on the page and stays small, because it's optional. */
 function Early() {
   const [id, setId] = useState("half");
-  const [broken, setBroken] = useState(false);
   const { days, infinite = false } = STAGES.find((s) => s.id === id)!;
-  const burn = Math.round(exitPenalty(days) * 100) / 100, kept = broken ? 1 - burn : 1;
-  const scene = useRef<HTMLDivElement>(null), before = useRef("");
-  // On short screens, bring the jar and what happened to it into view.
+  const burn = Math.round(exitPenalty(days) * 100) / 100, kept = 1 - burn;
+  const scene = useRef<HTMLDivElement>(null);
+  const [broken, setBroken] = useState(false);
   useEffect(() => {
-    const now = `${id}${broken}`;
-    if (before.current && before.current !== now) reveal(scene.current, scene.current);
-    before.current = now;
-  }, [id, broken]);
+    if (broken) reveal(scene.current, scene.current);
+  }, [broken, id]);
 
   return (
     <div id="early" className="scroll-mt-6">
-      <Panel title="What if I can't wait?" intro="You can break a lock early. That burns 25–75% of your DUST. The less time left, the less you lose.">
+      <Panel
+        title="What if I can't wait?"
+        intro={
+          <>
+            <span className="block text-balance">
+              You can break a lock early.{" "}
+              <span className="block sm:inline">That burns 25–75% of your DUST.</span>
+            </span>
+            <span className="block text-balance max-[340px]:tracking-[-0.01em]">The less time left, the less you lose.</span>
+          </>
+        }
+      >
         <Chips label="The lock you'd break" options={STAGES} value={id} onChange={setId} />
-        <div ref={scene} className="mt-2 grid items-center gap-5 sm:grid-cols-[200px_1fr] sm:gap-8">
-          <DustJar fill={kept} closed={!broken} cold={infinite} label={broken ? `The jar, broken open, with about ${pct(kept)} of the DUST left` : "The jar, corked and full"} className="mx-auto mt-12 w-36 sm:w-40" />
-          <div className="sm:pt-6">
-            <div aria-live="polite" className="min-h-40 sm:min-h-32 lg:min-h-24">
-              <div key={`${id}${broken}`} className="pop">
-                <p className="text-xl leading-snug" data-testid="lock-state">{broken ? `You keep about ${pct(kept)}, and ${pct(burn)} burns` : "While the cork is in, nothing burns."}</p>
-                <p className="mt-2 leading-relaxed text-ink-secondary">
-                  {!broken
-                    ? infinite ? "It keeps paying you USDC every week, for as long as you leave it." : "You can earn USDC each week and withdraw all your DUST at the end."
-                    : id === "done" ? "It never burns less than that, so this close to the end it's worth the wait." : "What you keep is yours right away. The burned part is gone for good."}
-                </p>
-              </div>
+        <div ref={scene} className={`flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-8 ${broken ? "pt-14" : "pt-[26px]"}`}>
+          <DustJar
+            fill={broken ? kept : 1}
+            closed={!broken}
+            cold={infinite}
+            label={broken ? `The jar, broken open, with about ${pct(kept)} of the DUST left` : "The jar, corked and full"}
+            className="w-36 shrink-0 sm:w-40"
+          />
+          <div className="flex flex-col items-center gap-5 sm:items-start">
+            <div aria-live="polite" aria-atomic="true" className="empty:hidden">
+              {broken && (
+                <>
+                  <p className="text-xl leading-snug tabular-nums text-balance" data-testid="lock-state">You keep about {pct(kept)}, and {pct(burn)} burns</p>
+                  <p className="mt-2 leading-relaxed text-ink-secondary">
+                    {id === "done"
+                      ? "It never burns less than that, so this close to the end it's worth the wait."
+                      : "What you keep is yours right away. The burned part is gone for good."}
+                  </p>
+                </>
+              )}
             </div>
-            <button type="button" className="btn-ghost !h-12 !px-6" onClick={() => setBroken(!broken)}>{broken ? "Put the cork back" : "Break it early"}</button>
+            <button type="button" className="btn-ghost h-12! px-6!" onClick={() => setBroken(!broken)}>
+              {broken ? "Put the cork back" : "Break it early"}
+            </button>
           </div>
         </div>
         <p className="mt-6 border-t border-white/10 pt-4 text-[15px] leading-relaxed text-ink-secondary">

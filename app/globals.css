@@ -272,6 +272,17 @@ body::before {
   transition: background-color 150ms, border-color 150ms, color 150ms;
   cursor: pointer;
 }
+@media (width < 40rem) {
+  #early [role="group"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #early .chip {
+    padding-inline: 4px;
+    gap: 4px;
+  }
+}
+
 .chip:hover { background-color: rgba(255, 255, 255, 0.05); }
 .chip[aria-pressed="true"],
 .chip[aria-selected="true"] {
