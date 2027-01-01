@@ -33,7 +33,7 @@ const CARDS: Record<string, { title: string; body: string; picture: ReactNode }>
 
 export function HomeCards() {
   return (
-    <section aria-label="Pages" className="mt-14 grid gap-4 sm:grid-cols-2">
+    <section aria-label="Pages" className="mt-14 grid gap-4 max-sm:peer-data-begun:mt-6 sm:grid-cols-2">
       {PAGES.map((p) => {
         const c = CARDS[p.href];
         return (

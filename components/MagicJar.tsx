@@ -369,7 +369,7 @@ export function MagicJar({ children }: { children: ReactNode }) {
   };
 
   return (
-    <section aria-label="What the DUST in Luna's jar can become" className="relative">
+    <section aria-label="What the DUST in Luna's jar can become" className="relative peer" data-begun={begun || undefined}>
       <div className="relative">
         {/* Dims the painted leaves behind the title, so every word stays easy to read. */}
         <span aria-hidden className="pointer-events-none absolute -inset-x-4 -bottom-6 top-0 -z-[5] mx-auto max-w-5xl bg-[radial-gradient(closest-side,rgba(18,0,44,0.82),rgba(18,0,44,0.66)_68%,transparent)]" />
@@ -434,7 +434,7 @@ export function MagicJar({ children }: { children: ReactNode }) {
         </div>
         <Turn by={1} step={step} />
       </div>
-      <div ref={words} className={`lg:hidden ${begun ? "" : "max-sm:hidden"}`}><Bubble open={() => step(1)} shape={shape} className="relative mx-auto mt-1 min-h-36 max-w-xl sm:min-h-32" tail="-top-2 left-12 border-l border-t sm:left-28" /></div>
+      <div ref={words} className={`lg:hidden ${begun ? "" : "max-sm:hidden"}`}><Bubble open={() => step(1)} shape={shape} className="relative mx-auto mt-1 max-w-xl sm:min-h-32" reserveSlides tail="-top-2 left-12 border-l border-t sm:left-28" /></div>
     </section>
   );
 }
@@ -448,27 +448,38 @@ function Turn({ by, step }: { by: -1 | 1; step: (by: number) => void }) {
 }
 
 /** Luna's words about what the DUST has become. Above her head on wide screens, under her feet on smaller ones. */
-function Bubble({ shape, className, tail, open }: { shape: (typeof SHAPES)[number] | null; className: string; tail: string; open: () => void }) {
+function Bubble({ shape, className, tail, open, reserveSlides = false }: { reserveSlides?: boolean; shape: (typeof SHAPES)[number] | null; className: string; tail: string; open: () => void }) {
   return (
     <div className={className} aria-live="polite">
       <div key={shape?.id ?? "shut"} className="luna-says relative rounded-3xl border border-lavender/45 bg-[#2b1163] px-4 py-3 text-left text-base leading-normal sm:px-5 sm:py-4 sm:text-[17px] sm:leading-relaxed shadow-[0_0_36px_rgba(190,120,255,0.35)]">
         <span aria-hidden className={`absolute size-4 rotate-45 border-lavender/45 bg-[#2b1163] ${tail}`} />
-        <p><Line shape={shape} end /></p>
-        {!shape && (
-          <button type="button" onClick={open} className="group relative mt-2 flex w-full cursor-pointer items-center justify-between gap-3 border-t border-lavender/25 pt-2.5 text-left font-semibold text-[#ffd98a]">{SAYS.shut.next}<NextStar /></button>
-        )}
+        <div className="grid items-center">
+          <div className="col-start-1 row-start-1">
+            <p><Line shape={shape} end /></p>
+            {!shape && (
+              <button type="button" onClick={open} className="group relative mt-2 flex w-full cursor-pointer items-center justify-between gap-3 border-t border-lavender/25 pt-2.5 text-left font-semibold text-[#ffd98a]">{SAYS.shut.next}<NextStar /></button>
+            )}
+          </div>
+          {/* Include the replay invitation when sizing all phone slides. */}
+          {reserveSlides && [null, ...SHAPES].map((slide) => (
+            <div key={slide?.id ?? "shut"} aria-hidden="true" className="invisible col-start-1 row-start-1 sm:hidden">
+              <p><Line shape={slide} end measure /></p>
+              {!slide && <div className="mt-2 border-t pt-2.5">{SAYS.shut.next}</div>}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
-function Line({ shape, end = false }: { shape: (typeof SHAPES)[number] | null; end?: boolean }) {
+function Line({ shape, end = false, measure = false }: { measure?: boolean; shape: (typeof SHAPES)[number] | null; end?: boolean }) {
   const says = SAYS[shape?.id ?? "shut"];
   return (
     <>
       <span className="sr-only">Luna says: </span>
-      {says.before}<strong className="font-bold text-lavender" data-testid="magic-name">{says.name}</strong>{says.after}{end && says.end}{" "}
-      {shape?.link && <Link href={`/uses#${shape.id}`} className="whitespace-nowrap text-lavender underline lg:block lg:w-fit decoration-white/30 underline-offset-4 hover:decoration-white/70">{shape.link} →</Link>}
+      {says.before}<strong className="font-bold text-lavender" data-testid={measure ? undefined : "magic-name"}>{says.name}</strong>{says.after}{end && says.end}{" "}
+      {shape?.link && (measure ? <span className="whitespace-nowrap">{shape.link} →</span> : <Link href={`/uses#${shape.id}`} className="whitespace-nowrap text-lavender underline lg:block lg:w-fit decoration-white/30 underline-offset-4 hover:decoration-white/70">{shape.link} →</Link>)}
     </>
   );
 }
