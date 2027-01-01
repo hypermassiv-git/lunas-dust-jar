@@ -15,23 +15,28 @@ export const SHINY_ITEM: Record<Archetype, { slug: string; name: string; cost: n
 export const CLOCK_COST = 20;
 export const REROLL_COST = 50;
 
-export const FRESH: Pet = { who: LUNA, shiny: false, fails: 0, triedToday: false, days: 1, spent: 0, log: "This is Luna's veDUST. Pick an item to use on it." };
+export const FRESH: Pet = { who: LUNA, shiny: false, fails: 0, triedToday: false, days: 1, spent: 0, log: "Try a little magic on my veDUST!" };
 
 type Rng = () => number;
 const pick = <T,>(list: T[], rng: Rng) => list[Math.min(list.length - 1, Math.floor(rng() * list.length))];
 
+export function shinyCost(p: Pet) {
+  const item = SHINY_ITEM[p.who.archetype];
+  const clock = p.triedToday && !p.shiny ? CLOCK_COST : 0;
+  return { item, clock, total: p.shiny ? 0 : item.cost + clock };
+}
+
 export function tryShiny(p: Pet, rng: Rng): Pet {
   if (p.shiny) return p;
-  const item = SHINY_ITEM[p.who.archetype];
+  const { total, clock } = shinyCost(p);
   const won = rng() < shinyChance(p.fails);
-  const clock = p.triedToday ? CLOCK_COST : 0;
   return {
     ...p,
     shiny: won,
     fails: won ? p.fails : p.fails + 1,
     triedToday: true,
-    spent: p.spent + item.cost + clock,
-    log: `${won ? `It worked! ${p.who.name} is shiny.` : "No luck this time. The next try has a better chance."}${clock ? ` A Tick-Tock Clock (${CLOCK_COST} DUST) was used to try again today.` : ""}`,
+    spent: p.spent + total,
+    log: `${won ? "It worked! You’re shiny!" : "No luck! Your odds went up."}${clock ? " Clock used." : ""}`,
   };
 }
 
@@ -49,7 +54,7 @@ export function tryDaily(p: Pet, n: number, rng: Rng): Pet {
     tries++;
   }
   const took = `${tries} ${tries === 1 ? "try" : "tries"}, one a day`;
-  return tries === 0 ? p : { ...next, log: next.shiny ? `It worked after ${took}! ${next.who.name} is shiny.` : `${took}, and no luck yet. The chance keeps going up.` };
+  return tries === 0 ? p : { ...next, log: next.shiny ? `Shiny after ${took}!` : `${took}. Better odds next time!` };
 }
 
 export function crystal(p: Pet, rng: Rng): Pet {
@@ -68,5 +73,5 @@ export function stew(p: Pet, rng: Rng): Pet {
 export function manuscript(p: Pet, rng: Rng): Pet {
   if (p.who.archetype === "legendary") return p;
   const who = character("legendary", 1 + Math.min(9, Math.floor(rng() * 10)));
-  return { ...p, who, spent: p.spent + LEGENDARY.manuscriptCost, log: `${who.name}! This veDUST is Legendary for good.` };
+  return { ...p, who, spent: p.spent + LEGENDARY.manuscriptCost, log: `Your veDUST is Legendary for good!` };
 }

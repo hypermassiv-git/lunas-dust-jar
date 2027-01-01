@@ -23,9 +23,9 @@ const CARDS: Record<string, { title: string; body: string; picture: ReactNode }>
     picture: <Tile scene="sky"><img src="/tokens/dust.svg" alt="" width={84} height={84} className="absolute inset-0 m-auto size-16 sm:size-[4.75rem] drop-shadow-[0_0_14px_rgba(226,170,255,0.95)]" /></Tile>,
   },
   "/claim": { title: "Claim your DUST", body: "Your wallet or a lock? See what each gives you.", picture: <Tile scene="mushrooms"><ChestScene goal="none" small /></Tile> },
-  "/lock": { title: "Time or Infinite?", body: "Two ways to lock, and how to get out.", picture: <Tile scene="clearing"><DustJar fill={0.9} closed grains={1400} label="" className="!absolute bottom-1.5 left-1/2 w-14 -translate-x-1/2 sm:bottom-2 sm:w-16" /></Tile> },
+  "/lock": { title: "Time or Infinite?", body: "Find the lock that suits you.", picture: <Tile scene="clearing"><DustJar fill={0.9} closed grains={1400} label="" className="!absolute bottom-1.5 left-1/2 w-14 -translate-x-1/2 sm:bottom-2 sm:w-16" /></Tile> },
   "/uses": {
-    title: "Put it to work", body: "Share revenue, vote, go Legendary or go shiny.",
+    title: "Put it to work", body: "Earn USDC, vote and play with characters.",
     // eslint-disable-next-line @next/next/no-img-element
     picture: <img src={art(NADETTE)} alt="" width={112} height={112} className="size-24 shrink-0 rounded-2xl object-cover sm:size-28" />,
   },

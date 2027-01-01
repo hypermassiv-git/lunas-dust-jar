@@ -36,18 +36,17 @@ const ROUTES = [
     keep: "You keep all of it.",
   },
 ] as const;
-const START = { title: "This is the DUST you've earned", body: "It waits in the chest until you choose.", keep: "" };
+const START = { id: "none", title: "This is the DUST you've earned", body: "It waits in the chest until you choose.", keep: "" };
 
 export function Claiming() {
   const [goal, setGoal] = useState<Goal>("none");
-  const r = ROUTES.find((x) => x.id === goal) ?? START;
   const scene = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null);
   // On short screens, bring the chest, the choices and the words into view together.
   useEffect(() => { if (goal !== "none") reveal(scene.current, innerWidth < 1024 ? words.current : scene.current); }, [goal]);
 
   return (
-    <Page href="/claim" title="Claiming your DUST" says="I keep the DUST you earn in this chest until you ask for it. Claiming just means choosing where it goes next.">
-      <Panel title="Where would you like it to go?" intro="Tap a choice and follow the DUST.">
+    <Page href="/claim" title="Claiming your DUST" says="I've kept your DUST safe. Where shall we send it?">
+      <Panel>
         <div ref={scene} className="flex flex-col gap-5">
           {/* On phones the chest sits above the choices, so it stays in view when you tap one. */}
           <div role="group" aria-label="Where to claim to" className="order-2 grid grid-cols-3 gap-2 sm:gap-3">
@@ -61,30 +60,53 @@ export function Claiming() {
           </div>
           <div className="contents lg:order-3 lg:grid lg:grid-cols-[1.5fr_1fr] lg:items-center lg:gap-8">
             <div className="order-1 sm:order-3"><ChestScene goal={goal} /></div>
-            <div aria-live="polite" className="order-4 text-center lg:text-left">
-              <div ref={words} key={goal} className={`pop mx-auto max-w-xl ${goal === "none" ? "" : "min-h-52 sm:min-h-36 lg:min-h-0"}`}>
-                <p className="text-balance text-xl leading-snug sm:text-2xl">{r.title}</p>
-                <p className="mt-2 text-balance leading-relaxed text-ink-secondary">{r.body}</p>
-                {r.keep && <p className="mt-3 text-balance text-[15px] leading-relaxed text-ink-secondary" data-testid="keep">{r.keep}</p>}
-              </div>
-              {goal !== "none" && <button type="button" className="btn-ghost mt-4 h-11" onClick={() => setGoal("none")}>↻ Back in the chest</button>}
+            <div ref={words} aria-live="polite" aria-atomic="true" className="order-4 mx-auto grid w-full max-w-xl items-center text-center lg:text-left">
+              {[START, ...ROUTES].map((r) => (
+                <div key={r.id} aria-hidden={goal !== r.id} className={`col-start-1 row-start-1 ${goal === r.id ? "pop" : "invisible"}`}>
+                  <p className="text-balance text-xl leading-snug sm:text-2xl">{r.title}</p>
+                  <p className="mt-2 text-balance leading-relaxed text-ink-secondary">{r.body}</p>
+                  {r.keep && <p className="mt-3 text-balance text-[15px] leading-relaxed text-ink-secondary" data-testid={goal === r.id ? "keep" : undefined}>{r.keep}</p>}
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </Panel>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Panel title="Starting a new lock?">
-          <p className="leading-relaxed text-ink-secondary">You need at least {LOCK.newLockMinDust} DUST after the burn. I&apos;d pick at least five weeks for a time lock. The end date rounds down to Thursday at midnight UTC, so you need {LOCK.minDays} full days left after rounding.</p>
-        </Panel>
-        <Panel title="Have a lock already?">
-          <p className="leading-relaxed text-ink-secondary">You can add as little as {LOCK.topUpMinDust} DUST after the burn. The less time left, the more you may burn. Below {LOCK.minDays} days, you can&apos;t add to a time lock. Infinite Locks skip the burn.</p>
-        </Panel>
-        <Panel title="Bought your DUST?">
-          <p className="leading-relaxed text-ink-secondary">It&apos;s already yours to hold, use or lock. Only earned DUST waits in my chest. You can leave it there until you&apos;re ready.</p>
-        </Panel>
-      </div>
+      <ClaimQuestions />
       <p className="text-center text-[15px]"><More href={LINKS.incentives}>Claim rules</More></p>
     </Page>
+  );
+}
+
+const QUESTIONS = [
+  ["New lock", "Starting a new lock?", `You'll need at least ${LOCK.newLockMinDust} DUST after the burn. Pick five weeks to clear the ${LOCK.minDays}-day minimum. Unlock dates round down to Thursday at midnight UTC.`],
+  ["Existing lock", "Have a lock already?", `Add at least ${LOCK.topUpMinDust} DUST after the burn. Time locks need ${LOCK.minDays} days left. Less time can mean a bigger burn. Infinite Locks skip it.`],
+  ["Bought DUST", "Bought your DUST?", "It's already yours! Only earned DUST needs claiming."],
+] as const;
+
+function ClaimQuestions() {
+  const [selected, setSelected] = useState(0);
+
+  return (
+    <section className="panel p-3.5 sm:p-6" aria-label="Claiming questions">
+      <div role="group" aria-label="Choose a topic" className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
+        {QUESTIONS.map(([label], index) => (
+          <button key={label} type="button" className="chip max-sm:!p-1 max-sm:!text-[13px]"
+            aria-pressed={selected === index} onClick={() => setSelected(index)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {/* Stack the answers in one grid cell so the longest sets the height at every width. */}
+      <div className="well mt-3 grid p-4 sm:mt-4 sm:px-6 sm:py-[22px]" aria-live="polite" aria-atomic="true">
+        {QUESTIONS.map(([label, question, answer], index) => (
+          <div key={label} aria-hidden={selected !== index} className="col-start-1 row-start-1 aria-hidden:invisible">
+            <h3 className="mb-1.5 text-[19px] sm:text-[21px]">{question}</h3>
+            <p className="max-w-[68ch] text-[15px] leading-[1.6] text-ink-secondary sm:text-base">{answer}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

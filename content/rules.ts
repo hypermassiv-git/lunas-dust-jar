@@ -39,9 +39,9 @@ export const GOVERNANCE = { quorum: 500_000, votingDays: 7 };
 
 /** The split Neverland's docs use as their worked example. The team sets the real weights and can change them. */
 export const REVENUE_SPLIT = [
-  { id: "vedust", label: "veDUST holders", share: 0.5, body: "Paid to people with locked DUST, in USDC, every week." },
-  { id: "buyback", label: "Buy back and burn DUST", share: 0.3, body: "Used to buy DUST on the open market and burn it, so there's less of it." },
-  { id: "lp", label: "Liquidity rewards", share: 0.2, body: "Paid to people who provide USDC/DUST liquidity, so DUST is easier to trade." },
+  { id: "vedust", label: "veDUST holders", share: 0.5, body: "Earn weekly USDC based on your voting power." },
+  { id: "buyback", label: "Buy back and burn DUST", share: 0.3, body: "Neverland buys DUST and burns it, reducing supply." },
+  { id: "lp", label: "Liquidity rewards", share: 0.2, body: "Reward people who provide USDC/DUST liquidity." },
 ] as const;
 
 export const TOTAL_SUPPLY = 100_000_000;

@@ -8,22 +8,22 @@ const STEPS = [
   {
     name: "Get",
     title: "Get some DUST",
-    body: "Supply or borrow on Neverland and you earn DUST while your position is open. You can also buy it on an exchange.",
+    body: "Earn DUST by supplying or borrowing on Neverland, or buy it on an exchange.",
   },
   {
     name: "Claim",
     title: "Claim what you earned",
-    body: "Earned DUST waits for you until you claim it. Take it to your wallet, or put it straight into a lock.",
+    body: "Send your earned DUST to your wallet or straight into a lock.",
   },
   {
     name: "Lock",
     title: "Lock it to get veDUST",
-    body: "Put DUST in a lock and you get veDUST: an NFT with a character on it that holds your DUST and your power.",
+    body: "Lock DUST to get veDUST, an NFT that holds your DUST, character and voting power.",
   },
   {
     name: "Get paid",
     title: "Collect USDC every week",
-    body: "Part of what Neverland earns goes to veDUST holders each week. More DUST and a longer lock mean more power, and a bigger cut.",
+    body: "Neverland shares part of its revenue with veDUST holders in USDC each week. More voting power means a bigger share.",
   },
   {
     name: "Unlock",
@@ -35,12 +35,11 @@ const STEPS = [
 export function Basics() {
   const [step, setStep] = useState(0);
   const [slice, setSlice] = useState(0);
-  const s = STEPS[step];
   const part = ALLOCATION[slice];
 
   return (
-    <Page href="/basics" title="Meet DUST" says="Hi, I'm Luna. I look after the dust jar. Follow one grain with me and you'll know how all of this fits together.">
-      <Panel title="The life of a grain of DUST" intro="Tap a stop, or step through with the arrows.">
+    <Page href="/basics" title="Meet DUST" says="Hi, I'm Luna! Let's follow a grain of DUST together.">
+      <Panel title="The life of a grain of DUST">
         <ol className="relative grid grid-cols-5">
           <span aria-hidden className="absolute left-[10%] right-[10%] top-[21px] h-0.5 rounded-full bg-white/15" />
           <span aria-hidden className="absolute left-[10%] top-[21px] h-0.5 rounded-full bg-gradient-to-r from-brand-from to-violet-strong transition-[width] duration-500" style={{ width: `${step * 20}%` }} />
@@ -53,11 +52,14 @@ export function Basics() {
             </li>
           ))}
         </ol>
-        <div className="well mt-6 p-5" aria-live="polite">
-          <div key={step} className="pop min-h-32 sm:min-h-20">
-            <p className="text-xl">{s.title}</p>
-            <p className="mt-1.5 leading-relaxed text-ink-secondary">{s.body}</p>
-          </div>
+        {/* Overlay the steps so the longest one reserves space at every width. */}
+        <div className="well mt-6 grid p-5" aria-live="polite" aria-atomic="true">
+          {STEPS.map((s, i) => (
+            <div key={s.name} aria-hidden={step !== i} className={`col-start-1 row-start-1 ${step === i ? "pop" : "invisible"}`}>
+              <p className="text-xl">{s.title}</p>
+              <p className="mt-1.5 leading-relaxed text-ink-secondary">{s.body}</p>
+            </div>
+          ))}
         </div>
         <div className="mt-4 flex justify-between">
           <button type="button" className="btn-ghost h-11" disabled={step === 0} onClick={() => setStep(step - 1)}>← Back</button>
@@ -65,7 +67,7 @@ export function Basics() {
         </div>
       </Panel>
 
-      <Panel title="There will only ever be 100 million" intro="All DUST was created once, at launch, and no more can be made. Every burn makes the total smaller. Tap a part to see who it was set aside for.">
+      <Panel title="There will only ever be 100 million" intro="All DUST was created once, at launch, and no more will be made. Every burn makes the total smaller. Tap a slice to explore.">
         <div className="flex h-14 gap-0.5" role="group" aria-label="How the supply was set aside">
           {ALLOCATION.map((a, i) => (
             <button

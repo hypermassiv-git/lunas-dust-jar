@@ -18,17 +18,32 @@ export function Uses() {
   const [tab, setTab] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // The home page links straight to a tab, such as /uses#vote.
   useEffect(() => {
-    const i = TABS.findIndex((t) => t.id === location.hash.slice(1));
-    if (i >= 0) setTab(i);
+    const syncTab = () => {
+      const index = TABS.findIndex((t) => t.id === location.hash.slice(1));
+      setTab(index < 0 ? 0 : index);
+    };
+    if (!location.hash) history.replaceState(null, "", `#${TABS[0].id}`);
+    syncTab();
+    window.addEventListener("hashchange", syncTab);
+    window.addEventListener("popstate", syncTab);
+    return () => {
+      window.removeEventListener("hashchange", syncTab);
+      window.removeEventListener("popstate", syncTab);
+    };
   }, []);
+
+  const selectTab = (index: number) => {
+    const hash = `#${TABS[index].id}`;
+    if (location.hash !== hash) history.pushState(null, "", hash);
+    setTab(index);
+  };
 
   const onKey = (e: React.KeyboardEvent) => {
     const to = { ArrowRight: (tab + 1) % TABS.length, ArrowLeft: (tab + TABS.length - 1) % TABS.length, Home: 0, End: TABS.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
-    setTab(to);
+    selectTab(to);
     refs.current[to]?.focus();
   };
 
@@ -46,7 +61,7 @@ export function Uses() {
             aria-selected={i === tab}
             tabIndex={i === tab ? 0 : -1}
             className="chip !px-2"
-            onClick={() => setTab(i)}
+            onClick={() => selectTab(i)}
           >
             {t.label}
           </button>
